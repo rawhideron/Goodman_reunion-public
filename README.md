@@ -331,6 +331,7 @@ Manifests live in `k8s/`. **ArgoCD automatically applies all manifests** in this
 | `k8s/argocd-app.yaml` | ArgoCD Application definition |
 | `k8s/cert-manager-issuer.yaml` | Let's Encrypt ClusterIssuer (HTTP-01 via Envoy Gateway) |
 | `k8s/envoy-gateway-app.yaml`, `k8s-envoy-230/` | Envoy Gateway install, Gateway `reunion-gateway`, per-hostname certs, ArgoCD route |
+| `k8s/slack-archive.yaml` | Slack backup CronJob, archive PVC, viewer, HTTPRoute + Keycloak policy — see [Slack Archive](#slack-archive) |
 
 Meeting minutes sync (`POST /meeting-minutes/sync`, protected by the `meeting-minutes-sync-secret` token) has no in-cluster CronJob calling it — unlike attendees, Sunday program, and Saturday program, it must be triggered externally.
 
@@ -528,6 +529,77 @@ Table name: `reunion_pictures`
 `title`, `description`, and `location` are editable via `PUT /reunion/api/pictures/:id` (authenticated, committee role).
 
 `family_branch` is automatically populated from the Drive folder structure on every sync — it is not user-editable.
+
+## Slack Archive
+
+The GoodmanReunion Slack workspace is on the free plan, so Slack hides messages older than 90 days and deletes them after a year. A weekly CronJob keeps a full copy with [slackdump](https://github.com/rusq/slackdump) v4.5.5, and a viewer serves it (issue #951).
+
+- **Viewer:** <https://slack.goodmanreunion.duckdns.org>, behind a Keycloak login (master realm, so Keycloak admins only).
+- **Schedule:** Sundays 03:30 America/New_York (`slack-archive` CronJob in the `slack-archive` namespace).
+- **What's archived:** every channel, private channel, DM and group DM the archiving account belongs to, with files and pictures. Nothing outside GoodmanReunion.
+- **Manifests:** `k8s/slack-archive.yaml`; gateway listener and certificate in `k8s-envoy-230/`. Tests for the scripts: `scripts/test-slack-archive.sh`.
+
+There is no versioned upstream slackdump image, so both pods run a digest-pinned `alpine`, and an init container downloads the v4.5.5 release binary from GitHub and checks it against a hard-coded SHA-256 before installing it. Pod starts need github.com to be reachable.
+
+### Where the archive lives
+
+The `slack-archive-data` PVC (20Gi, `standard`/local-path, on one Kind node) holds:
+
+| Path | What it is |
+| --- | --- |
+| `db/` | The cumulative slackdump archive (`slackdump.sqlite` + `__uploads/`). This is the full history; each run tops it up with `slackdump resume`. Never deleted by the backup; the first archive is built in `.tmp-db` and renamed to `db/` only when it succeeds. |
+| `YYYY-MM-DD-HHMMSS/` | Slack-export-format snapshots converted from `db/`. Never modified once written; the newest and the previous one are kept. |
+| `latest` | Symlink to the newest snapshot. The viewer serves this and restarts itself within a minute when it moves. |
+| `.lock` | Held for the whole backup run. |
+
+The volume is local to one node, so it is not a backup of the backup.
+
+### Checking it's still working
+
+The `slack-archive-check` CronJob runs daily at 09:00 America/New_York. It emails the address in `k8s/sealed/slack-archive-alert.yaml` (Gmail SMTP, the same account as the greeting emails) when `latest` is missing or more than 8 days old, so a failed Sunday backup is reported on Monday morning, and every day after until a backup succeeds. A failed `slack-archive-check` Job means an alert went out; its log says if the email itself couldn't be sent. The viewer keeps showing the last good snapshot meanwhile. To look by hand:
+
+```bash
+kubectl get cronjob slack-archive -n slack-archive -o jsonpath='{.status.lastSuccessfulTime}{"\n"}'
+kubectl get jobs -n slack-archive
+```
+
+### Running a backup now
+
+```bash
+kubectl create job --from=cronjob/slack-archive -n slack-archive slack-archive-manual-$(date +%s)
+kubectl logs -n slack-archive -f job/<that name>
+```
+
+If a backup is already running, the new one exits at once with `another backup is running`. That is expected.
+
+### Replacing the Slack credential
+
+A dead credential shows up as a failed `slack-archive` Job with `invalid_auth` or `token_revoked` in its logs. The viewer keeps serving the last good snapshot.
+
+- **App token (normal):** the CronJob uses the User OAuth Token (`xoxp-…`) of the private, read-only `Reunion Archive` Slack app (manifest: `slack/slack-archive-app-manifest.yaml`, token rotation off). Reinstall the app or copy the token from its *OAuth & Permissions* page.
+- **Browser token (fallback):** a `xoxc-…` token and `d` cookie, extracted per slackdump's `doc/login-manual.md`. These die when that browser session logs out.
+
+Then re-seal and open a PR:
+
+```bash
+kubectl create secret generic slack-archive-auth -n slack-archive \
+  --from-literal=SLACK_TOKEN=xoxp-... --dry-run=client -o yaml \
+  | ~/.local/bin/kubeseal --controller-name sealed-secrets --controller-namespace kube-system --format yaml \
+  > k8s/sealed/slack-archive-auth.yaml
+```
+
+(Add `--from-literal=SLACK_COOKIE=xoxd-...` for the browser token.)
+
+### Rolling back
+
+Nothing else depends on this app, and its only shared piece is one listener on `reunion-gateway`. A git revert alone does not remove it, though:
+
+1. Revert through the normal dev → master PR. The `envoy-gateway` app prunes, so the `https-slack` listener and `slack-tls` certificate go away and the viewer becomes unreachable. Other sites are unaffected.
+2. The `reunion` app does **not** prune, so the `slack-archive` namespace, CronJob, viewer, PVC and secrets keep running, and the weekly backup still fires, until deleted by hand.
+3. To keep the archive, copy it off first (`kubectl cp` from the viewer pod). The local-path class deletes the data with the PVC; `Prune=false` only stops ArgoCD from deleting it.
+4. `kubectl delete namespace slack-archive`.
+5. Delete the `slack-archive` client in Keycloak's master realm.
+6. Uninstall the `Reunion Archive` Slack app, which revokes its token.
 
 ## Videos Tab
 

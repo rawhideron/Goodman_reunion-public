@@ -335,7 +335,7 @@ Manifests live in `k8s/`. **ArgoCD automatically applies all manifests** in this
 
 Meeting minutes sync (`POST /meeting-minutes/sync`, protected by the `meeting-minutes-sync-secret` token) has no in-cluster CronJob calling it — unlike attendees, Sunday program, and Saturday program, it must be triggered externally.
 
-Other ArgoCD-managed applications live in `k8s/` alongside the reunion app but are outside its runtime path: `envoy-gateway-app.yaml` (plus `-177`/`-178` for the other hosts), `cert-manager-app.yaml`, `metrics-server-app.yaml`, `sonarqube-app.yaml` (+ `sonarqube-postgres.yaml`, `sonarqube-storage.yaml`), `gramps-app.yaml` (+ `gramps-backup-cronjob.yaml`, `gramps-root-routes.yaml`, see `docs/gramps-web.md`), `rancher-app.yaml` (+ `rancher-proxy.yaml`), `trivy-operator-app.yaml` (+ `-178`, see [Vulnerability Scanning](#vulnerability-scanning-trivy-operator)), `argocd-videos-app.yaml`, and the logging stack `elasticsearch-values.yaml` / `fluent-bit-values.yaml` / `kibana-values.yaml`.
+Other ArgoCD-managed applications live in `k8s/` alongside the reunion app but are outside its runtime path: `envoy-gateway-app.yaml` (plus `-177`/`-178` for the other hosts), `cert-manager-app.yaml`, `metrics-server-app.yaml`, `sonarqube-app.yaml` (+ `sonarqube-postgres.yaml`, `sonarqube-storage.yaml`), `gramps-app.yaml` (+ `gramps-backup-cronjob.yaml`, `gramps-root-routes.yaml`, see `docs/gramps-web.md`), `rancher-app.yaml` (+ `rancher-proxy.yaml`), `trivy-operator-app.yaml` (+ `-178`, see [Vulnerability Scanning](#vulnerability-scanning-trivy-operator)), and `argocd-videos-app.yaml`.
 
 ### Cluster bootstrap (first-time or disaster recovery only)
 

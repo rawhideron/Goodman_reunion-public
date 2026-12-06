@@ -534,7 +534,7 @@ Table name: `reunion_pictures`
 
 The GoodmanReunion Slack workspace is on the free plan, so Slack hides messages older than 90 days and deletes them after a year. A weekly CronJob keeps a full copy with [slackdump](https://github.com/rusq/slackdump) v4.5.5, and a viewer serves it (issue #951).
 
-- **Viewer:** <https://slack.goodmanreunion.duckdns.org>, behind a Keycloak login (master realm, so Keycloak admins only).
+- **Viewer:** <https://slack.goodmanreunion.duckdns.org>, behind a Keycloak login (master realm). A login alone isn't enough, because the master realm allows self-registration and Google/Microsoft sign-in: the gateway also requires the realm role `admin` in the access token, and returns 403 to anyone without it. To give someone access, grant them the master realm's `admin` role.
 - **Schedule:** Sundays 03:30 America/New_York (`slack-archive` CronJob in the `slack-archive` namespace).
 - **What's archived:** every channel, private channel, DM and group DM the archiving account belongs to, with files and pictures. Nothing outside GoodmanReunion.
 - **Manifests:** `k8s/slack-archive.yaml`; gateway listener and certificate in `k8s-envoy-230/`. Tests for the scripts: `scripts/test-slack-archive.sh`.

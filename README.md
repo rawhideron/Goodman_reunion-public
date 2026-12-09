@@ -6,19 +6,19 @@ Primary information hub for the 2026 Goodman family reunion. The site keeps fami
 
 | Service | Build |
 | --- | --- |
-| Reunion Web | [![web](https://github.com/rawhideron/goodman_reunion/actions/workflows/web.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/web.yml) |
-| Attendees API | [![attendees-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/attendees-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/attendees-api.yml) |
-| Meeting Minutes API | [![meeting-minutes-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/meeting-minutes-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/meeting-minutes-api.yml) |
-| Pictures API | [![pictures-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-api.yml) |
-| Pictures Upload Sync | [![pictures-upload-sync](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-upload-sync.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-upload-sync.yml) |
-| Memory Book API | [![memory-book-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/memory-book-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/memory-book-api.yml) |
-| Survey API | [![survey-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/survey-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/survey-api.yml) |
-| Greeting Consumer | [![greeting-consumer](https://github.com/rawhideron/goodman_reunion/actions/workflows/greeting-consumer.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/greeting-consumer.yml) |
-| Videos API | [![videos-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-api.yml) |
-| Videos Sync | [![videos-sync](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-sync.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-sync.yml) |
-| Videos Upload Sync | [![videos-upload-sync](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-upload-sync.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-upload-sync.yml) |
-| Sunday Program API | [![sunday-program-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/sunday-program-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/sunday-program-api.yml) |
-| Saturday Program API | [![saturday-program-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/saturday-program-api.yml/badge.svg)](https://github.com/rawhideron/goodman_reunion/actions/workflows/saturday-program-api.yml) |
+| Reunion Web | [![web](https://github.com/rawhideron/goodman_reunion/actions/workflows/web.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/web.yml) |
+| Attendees API | [![attendees-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/attendees-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/attendees-api.yml) |
+| Meeting Minutes API | [![meeting-minutes-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/meeting-minutes-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/meeting-minutes-api.yml) |
+| Pictures API | [![pictures-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-api.yml) |
+| Pictures Upload Sync | [![pictures-upload-sync](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-upload-sync.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/pictures-upload-sync.yml) |
+| Memory Book API | [![memory-book-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/memory-book-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/memory-book-api.yml) |
+| Survey API | [![survey-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/survey-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/survey-api.yml) |
+| Greeting Consumer | [![greeting-consumer](https://github.com/rawhideron/goodman_reunion/actions/workflows/greeting-consumer.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/greeting-consumer.yml) |
+| Videos API | [![videos-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-api.yml) |
+| Videos Sync | [![videos-sync](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-sync.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-sync.yml) |
+| Videos Upload Sync | [![videos-upload-sync](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-upload-sync.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/videos-upload-sync.yml) |
+| Sunday Program API | [![sunday-program-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/sunday-program-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/sunday-program-api.yml) |
+| Saturday Program API | [![saturday-program-api](https://github.com/rawhideron/goodman_reunion/actions/workflows/saturday-program-api.yml/badge.svg?branch=master)](https://github.com/rawhideron/goodman_reunion/actions/workflows/saturday-program-api.yml) |
 
 ## Tech Stack
 

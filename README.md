@@ -22,15 +22,16 @@ Primary information hub for the 2026 Goodman family reunion. The site keeps fami
 
 ## Tech Stack
 
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Hub-2496ED?logo=docker&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-1.34-326CE5?logo=kubernetes&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-1.37-326CE5?logo=kubernetes&logoColor=white)
 ![k3s](https://img.shields.io/badge/k3s-videos%20cluster-FFC61C?logo=k3s&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-1.27-009639?logo=nginx&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-1.30-009639?logo=nginx&logoColor=white)
+![Envoy Gateway](https://img.shields.io/badge/Envoy%20Gateway-ingress-AC6199?logo=envoyproxy&logoColor=white)
 ![ArgoCD](https://img.shields.io/badge/ArgoCD-gitops-EF7B4D?logo=argo&logoColor=white)
 ![Jenkins](https://img.shields.io/badge/Jenkins-PR%20checks-D24939?logo=jenkins&logoColor=white)
 ![ffmpeg](https://img.shields.io/badge/ffmpeg-HLS%20transcode-007808?logo=ffmpeg&logoColor=white)
@@ -47,6 +48,7 @@ Primary information hub for the 2026 Goodman family reunion. The site keeps fami
 ![JOSE](https://img.shields.io/badge/JOSE-JWT%20validation-555555?logo=jsonwebtokens&logoColor=white)
 ![Mocha](https://img.shields.io/badge/Mocha-tests-8D6748?logo=mocha&logoColor=white)
 ![Chai](https://img.shields.io/badge/Chai-assertions-A30701?logo=chai&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-web%20tests-6E9F18?logo=vitest&logoColor=white)
 
 ## Overview
 

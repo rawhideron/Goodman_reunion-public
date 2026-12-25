@@ -507,6 +507,10 @@ env:
         path: {type: ReplacePrefixMatch, replacePrefixMatch: /pictures}
 ```
 
+### Second copy of the originals
+
+The `originals-backup` CronJob (`k8s/originals-backup-cronjob.yaml`) runs every 30 minutes and copies new photos and videos from Google Drive to `originals/` in the backup bucket. It never deletes anything. Restore steps: `docs/runbook-backup-recovery.md`, section 2. Tests: `scripts/test-originals-backup.sh`.
+
 ### Database table: `reunion_pictures`
 
 Table name: `reunion_pictures`
@@ -536,6 +540,7 @@ The GoodmanReunion Slack workspace is on the free plan, so Slack hides messages 
 
 - **Viewer:** <https://slack.goodmanreunion.duckdns.org>, behind a Keycloak login (master realm). A login alone isn't enough, because the master realm allows self-registration and Google/Microsoft sign-in: the gateway also requires the realm role `admin` in the access token, and returns 403 to anyone without it. To give someone access, grant them the master realm's `admin` role.
 - **Schedule:** Sundays 03:30 America/New_York (`slack-archive` CronJob in the `slack-archive` namespace).
+- **Off-site copy:** each run also uploads the archive to S3 (`slack-archive/` in the backup bucket, newest 4 kept). If the upload fails, the daily check sends an email.
 - **What's archived:** every channel, private channel, DM and group DM the archiving account belongs to, with files and pictures. Nothing outside GoodmanReunion.
 - **Manifests:** `k8s/slack-archive.yaml`; gateway listener and certificate in `k8s-envoy-230/`. Tests for the scripts: `scripts/test-slack-archive.sh`.
 

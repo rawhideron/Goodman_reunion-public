@@ -339,11 +339,7 @@ Other ArgoCD-managed applications live in `k8s/` alongside the reunion app but a
 
 ### Cluster bootstrap (first-time or disaster recovery only)
 
-If the cluster needs to be rebuilt from scratch before ArgoCD is running, apply manifests manually:
-
-- `bash bootstrap.sh`
-
-This script applies `k8s/sealed/` first, then the configmap, web, APIs, and Postgres manifests. Under normal operations ArgoCD handles all of this automatically.
+`bootstrap.sh` creates the cluster, restores the encryption key, applies `k8s/sealed/`, installs ArgoCD and hands over to it. It doesn't restore any data, and the order matters. Follow `docs/runbook-backup-recovery.md`, section 6: on AWS (two servers built by Terraform) or on another machine at home.
 
 ## Host Maintenance (Daily Reboot)
 
@@ -647,7 +643,7 @@ Video transcoding (ffmpeg) and storage are resource-intensive. Running this on t
 
 ### Storage infrastructure
 
-Video chunks and thumbnails are stored on a USB drive attached to the video server, mounted at `/mnt/usb`. A `hostPath` Kubernetes **PersistentVolume** exposes it to the pods at `/data/videos`. PostgreSQL for video metadata uses a separate local-path PVC.
+Video chunks and thumbnails are stored on a USB drive attached to the video server, mounted at `/mnt/usb`. A `hostPath` Kubernetes **PersistentVolume** exposes it to the pods at `/data/videos`. PostgreSQL for video metadata uses a separate local-path PVC. If the converted files are lost, `videos-sync` makes them again from Google Drive.
 
 ### Sending a video
 
@@ -940,9 +936,7 @@ cert-manager is ArgoCD-managed (`k8s/cert-manager-app.yaml`, with Gateway API su
 
 Keycloak is ArgoCD-managed: the `keycloakx` chart with inline values in `k8s/keycloak-app.yaml` (base path `/keycloak`, hostname and proxy settings). Its route is `k8s/keycloak-httproute.yaml`. Change those files and let ArgoCD sync; don't `helm upgrade` by hand.
 
-For cluster recovery:
-
-- `bash bootstrap.sh`
+Its database isn't part of the chart. To rebuild it, see `docs/runbook-backup-recovery.md`, section 6.
 
 ## Vulnerability Scanning (Trivy Operator)
 

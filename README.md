@@ -524,7 +524,7 @@ Table name: `reunion_pictures`
 | `thumbnail_small` | `TEXT` | Reserved for future thumbnail URLs |
 | `thumbnail_medium` | `TEXT` | Reserved for future thumbnail URLs |
 | `thumbnail_large` | `TEXT` | Reserved for future thumbnail URLs |
-| `sent_by` | `TEXT` | Email address of the person who emailed the photo. Captured by `pictures-upload-sync` from the Gmail `From` header and stored as `properties.sentBy` on the Drive file. Written to this column by `pictures-api` on first sync. A notification email is sent to this address when the photo first appears on the website. |
+| `sent_by` | `TEXT` | Email address of the person who emailed the photo. Captured by `pictures-upload-sync` from the Gmail `From` header and stored as `properties.sentBy` on the Drive file. Written to this column by `pictures-api` on first sync. A notification email is sent to this address when the photo first appears on the website, but only if it was added to Drive in the last 2 days and the table wasn't empty, so a lost table can't email everyone. |
 
 `title`, `description`, and `location` are editable via `PUT /reunion/api/pictures/:id` (authenticated, committee role).
 
@@ -725,7 +725,7 @@ ArgoCD on the main cluster applies these manifests to the k3s video cluster.
 | `drive_modified_time` | `TIMESTAMPTZ` | Drive modification timestamp (used to detect changes) |
 | `synced_at` | `TIMESTAMPTZ` | When the row was last processed by videos-sync |
 | `created_at` | `TIMESTAMPTZ` | When the row was first inserted |
-| `sent_by` | `TEXT` | Email address of the person who emailed the video. Captured by `videos-upload-sync` from the Gmail `From` header and stored as `properties.sentBy` on the Drive file. Written to this column by `videos-sync` on first transcode. A notification email is sent to this address when the video is ready to view. |
+| `sent_by` | `TEXT` | Email address of the person who emailed the video. Captured by `videos-upload-sync` from the Gmail `From` header and stored as `properties.sentBy` on the Drive file. Written to this column by `videos-sync` on first transcode. A notification email is sent to this address when the video is ready to view, but only if it was added to Drive in the last 2 days and the table wasn't empty, so a lost table can't email everyone. |
 
 ### Deploy workflow — videos services
 

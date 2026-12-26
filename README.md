@@ -276,7 +276,7 @@ One Postgres database (`reunion`) is shared by all reunion-namespace APIs. User 
 | Table | Owner |
 | --- | --- |
 | `reunion_pictures` | pictures-api — see [Pictures Tab](#pictures-tab) |
-| `reunion_videos` | videos-api (separate `reunion_videos` database on the k3s video cluster) — see [Videos Tab](#videos-tab) |
+| `reunion_videos` | videos-api (separate `videos` database on the k3s video cluster; an empty copy in `reunion` is ready for the move in #1052) — see [Videos Tab](#videos-tab) |
 | `reunion_attendees`, `reunion_attendees_versions` | attendees-api |
 | `reunion_meeting_minutes` | meeting-minutes-api |
 | `reunion_sunday_program` | sunday-program-api |
@@ -323,6 +323,7 @@ Manifests live in `k8s/`. **ArgoCD automatically applies all manifests** in this
 | `k8s/postgres.yaml` | Postgres StatefulSet, service, PVC |
 | `k8s/postgres-schema-configmap.yaml` | SQL schema init scripts |
 | `k8s/postgres-schema-job.yaml` | One-time schema migration Job |
+| `k8s/videos-db.yaml` | The `reunion_videos` table in the `reunion` database, and the `videos` login that can use only that table (#1052; nothing uses them yet) |
 | `k8s/postgres-backup-cronjob.yaml` | CronJob: backs up the `reunion` Postgres database |
 | `k8s/attendees-sync-cronjob.yaml` | CronJob: syncs attendees data |
 | `k8s/sunday-program-sync-cronjob.yaml` | CronJob: syncs Sunday program |

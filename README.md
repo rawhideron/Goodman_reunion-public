@@ -297,6 +297,7 @@ Secrets inventory:
 | --- | --- |
 | `reunion-secrets` | `DB_USER`, `DB_PASSWORD`, `OAUTH_CLIENT_SECRET`, `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`, `GOOGLE_MAILBOX_*` |
 | `attendees-sync-secret` | `ATTENDEES_SYNC_TOKEN` |
+| `videos-api-secret` | `JWT_SECRET` (signs video links; same value as `videos-secrets` on the video cluster) |
 | `meeting-minutes-sync-secret` | `MEETING_MINUTES_SYNC_TOKEN` |
 | `sunday-program-sync-secret` | `SUNDAY_PROGRAM_SYNC_TOKEN` |
 
@@ -323,7 +324,8 @@ Manifests live in `k8s/`. **ArgoCD automatically applies all manifests** in this
 | `k8s/postgres.yaml` | Postgres StatefulSet, service, PVC |
 | `k8s/postgres-schema-configmap.yaml` | SQL schema init scripts |
 | `k8s/postgres-schema-job.yaml` | One-time schema migration Job |
-| `k8s/videos-db.yaml` | The `reunion_videos` table in the `reunion` database, and the `videos` login that can use only that table (#1052; nothing uses them yet) |
+| `k8s/videos-db.yaml` | The `reunion_videos` table in the `reunion` database, and the `videos` login that can use only that table (#1052; empty until the switch) |
+| `k8s/videos-api.yaml` | Videos API deployment and service, and the NFS volume with the video files (#1052; no visitors yet, the route still goes to the video server) |
 | `k8s/postgres-nodeport.yaml` | Lets the video computer reach the `reunion` database, through the forwarder container that `scripts/setup-postgres-forwarder.sh` runs on 230 (#1052; nothing uses it yet) |
 | `k8s/postgres-backup-cronjob.yaml` | CronJob: backs up the `reunion` Postgres database |
 | `k8s/attendees-sync-cronjob.yaml` | CronJob: syncs attendees data |
@@ -647,7 +649,7 @@ Video transcoding (ffmpeg) and storage are resource-intensive. Running this on t
 
 Video chunks and thumbnails are stored on a USB drive attached to the video server, mounted at `/mnt/usb`. A `hostPath` Kubernetes **PersistentVolume** exposes it to the pods at `/data/videos`. PostgreSQL for video metadata uses a separate local-path PVC. If the converted files are lost, `videos-sync` makes them again from Google Drive.
 
-The drive is also shared over NFS, read-only and only with 230 (`scripts/setup-videos-nfs.sh`, #1052). Nothing uses the share yet.
+The drive is also shared over NFS, read-only and only with 230 (`scripts/setup-videos-nfs.sh`, #1052). The new `videos-api` on 230 reads the files from there.
 
 ### Sending a video
 

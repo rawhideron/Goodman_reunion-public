@@ -735,11 +735,11 @@ ArgoCD on the main cluster applies these manifests to the k3s video cluster.
 
 ### Deploy workflow — videos services
 
-Videos API and videos-sync have GitHub Actions workflows that build on `ubuntu-latest` and deploy via a self-hosted runner on the video server (label: `videos-cluster`). videos-upload-sync runs on the main reunion cluster and follows the standard ArgoCD deploy flow.
+All three build on `ubuntu-latest`. videos-sync deploys via a self-hosted runner on the video server (label: `videos-cluster`). Videos API and videos-upload-sync follow the standard ArgoCD deploy flow. Until the move in #1052 is finished, the Videos API workflow updates the image tag in both `k8s/videos-api.yaml` and `k8s-videos/videos-api.yaml`, and ArgoCD deploys both.
 
 | Workflow | Trigger path | Build runner | Deploy runner |
 | --- | --- | --- | --- |
-| `videos-api.yml` | `videos-api/**` | ubuntu-latest | self-hosted (videos-cluster) |
+| `videos-api.yml` | `videos-api/**` | ubuntu-latest | ArgoCD (via k8s yaml update) |
 | `videos-sync.yml` | `videos-sync/**` | ubuntu-latest | self-hosted (videos-cluster) |
 | `videos-upload-sync.yml` | `videos-upload-sync/**` | ubuntu-latest | ArgoCD (via k8s yaml update) |
 

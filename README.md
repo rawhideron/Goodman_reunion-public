@@ -111,7 +111,7 @@ flowchart TB
     subgraph ns["☸️ Kind Cluster — Namespace: reunion"]
       web["Reunion Web\nReact + nginx"]
       keycloak["Keycloak\nOpenID Connect"]
-      postgres[("PostgreSQL\nreunion_pictures\nattendees · minutes\nprogram")]
+      postgres[("PostgreSQL\nreunion_pictures · reunion_videos\nattendees · minutes\nprogram")]
 
       subgraph apis["APIs"]
         picapi["pictures-api"]
@@ -121,7 +121,7 @@ flowchart TB
         satapi["saturday-program-api"]
         survapi["survey-api"]
         membapi["memory-book-api"]
-        vproxy["videos-proxy\nEndpointSlice → video server:30080"]
+        vidapi["videos-api\nHLS · thumbnails · signed links"]
       end
 
       subgraph cronjobs["CronJobs (every 15 min)"]
@@ -138,8 +138,6 @@ flowchart TB
 
   subgraph host176["🖥️ Video Server"]
     subgraph k3s["☸️ k3s Cluster — Namespace: videos"]
-      vidapi["videos-api\nNodePort :30080\nHLS · thumbnails · JWT tokens"]
-      vidpg[("PostgreSQL\nreunion_videos\nmetadata")]
       vidsync["videos-sync CronJob\nevery 30 min\nDrive → ffmpeg → HLS"]
       vidpv["PersistentVolume\nhostPath /mnt/usb\n/data/videos"]
     end
@@ -164,8 +162,7 @@ flowchart TB
   ingress --> satapi
   ingress --> survapi
   ingress --> membapi
-  ingress -->|proxy /reunion/api/videos| vproxy
-  vproxy -->|NodePort 30080| vidapi
+  ingress --> vidapi
 
   %% Auth (browser logs in via OIDC; every API verifies JWTs against Keycloak's JWKS)
   web -->|OIDC login| keycloak
@@ -211,10 +208,10 @@ flowchart TB
   %% videos-sync pipeline
   vidsync -->|download videos| gdrive
   vidsync -->|ffmpeg transcode\nHLS chunks + thumbnail| vidpv
-  vidsync --> vidpg
+  vidsync -->|video list, port 5432| postgres
   usb --> vidpv
-  vidapi --> vidpv
-  vidapi --> vidpg
+  vidapi -->|NFS, read-only| usb
+  vidapi --> postgres
 ```
 
 ## Authentication & Authorization
@@ -276,7 +273,7 @@ One Postgres database (`reunion`) is shared by all reunion-namespace APIs. User 
 | Table | Owner |
 | --- | --- |
 | `reunion_pictures` | pictures-api — see [Pictures Tab](#pictures-tab) |
-| `reunion_videos` | videos-api (separate `videos` database on the k3s video cluster; an empty copy in `reunion` is ready for the move in #1052) — see [Videos Tab](#videos-tab) |
+| `reunion_videos` | videos-api and videos-sync — see [Videos Tab](#videos-tab) |
 | `reunion_attendees`, `reunion_attendees_versions` | attendees-api |
 | `reunion_meeting_minutes` | meeting-minutes-api |
 | `reunion_sunday_program` | sunday-program-api |
@@ -297,7 +294,7 @@ Secrets inventory:
 | --- | --- |
 | `reunion-secrets` | `DB_USER`, `DB_PASSWORD`, `OAUTH_CLIENT_SECRET`, `GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON`, `GOOGLE_MAILBOX_*` |
 | `attendees-sync-secret` | `ATTENDEES_SYNC_TOKEN` |
-| `videos-api-secret` | `JWT_SECRET` (signs video links; same value as `videos-secrets` on the video cluster) |
+| `videos-api-secret` | `JWT_SECRET` (signs video links) |
 | `meeting-minutes-sync-secret` | `MEETING_MINUTES_SYNC_TOKEN` |
 | `sunday-program-sync-secret` | `SUNDAY_PROGRAM_SYNC_TOKEN` |
 
@@ -386,7 +383,7 @@ Drain runs on all 5 nodes in parallel (backgrounded, `wait`ed on) rather than on
 
 ## CI/CD Workflow (Jenkins + GitHub Actions + ArgoCD)
 
-Every reunion-namespace service (`web`, `attendees-api`, `meeting-minutes-api`, `pictures-api`, `pictures-upload-sync`, `memory-book-api`, `survey-api`, `greeting-consumer`, `sunday-program-api`, `saturday-program-api`, `videos-api`, `videos-sync`, `videos-upload-sync`) has its own `.github/workflows/<service>.yml`, and all 13 follow the identical pattern below. (Videos API and videos-sync build the same way but deploy via a self-hosted runner on the video server instead of ArgoCD — see [Deploy workflow — videos services](#deploy-workflow--videos-services).)
+Every reunion-namespace service (`web`, `attendees-api`, `meeting-minutes-api`, `pictures-api`, `pictures-upload-sync`, `memory-book-api`, `survey-api`, `greeting-consumer`, `sunday-program-api`, `saturday-program-api`, `videos-api`, `videos-sync`, `videos-upload-sync`) has its own `.github/workflows/<service>.yml`, and all 13 follow the identical pattern below. (videos-sync builds the same way but deploys via a self-hosted runner on the video server instead of ArgoCD — see [Deploy workflow — videos services](#deploy-workflow--videos-services).)
 
 ### Pipeline stages
 
@@ -631,25 +628,25 @@ The pipeline has three stages:
   — Runs ffmpeg to split it into 6-second .ts chunks + a playlist.m3u8 index
   — Extracts a thumbnail image (frame at 5 seconds)
   — Stores chunks and thumbnail on a persistent USB drive (PersistentVolume)
-  — Writes metadata (title, family branch, duration, resolution, paths) to PostgreSQL
+  — Writes metadata (title, family branch, duration, resolution, paths) to the reunion database on the main server
       ↓
-[videos-api] (always running, k3s cluster on the video server)
+[videos-api] (always running, reunion namespace on the main server)
   — Serves the playlist and video chunks to the browser on demand
   — All URLs are protected with short-lived JWT tokens
-  — Envoy Gateway on the main server proxies /reunion/api/videos → videos-api on the video server (NodePort 30080)
+  — Envoy Gateway on the main server sends /reunion/api/videos to it
       ↓
 [Browser] — hls.js loads the playlist, requests chunks as you watch
 ```
 
 ### Why a separate cluster?
 
-Video transcoding (ffmpeg) and storage are resource-intensive. Running this on the same Kind cluster as the reunion website would risk destabilizing the main site. A dedicated k3s cluster on the video server handles all video workloads in isolation.
+Converting video (ffmpeg) is resource-intensive. Running it on the same Kind cluster as the reunion website would risk destabilizing the main site, so a k3s cluster on the video server does it. The web service and the videos table are on the main server with everything else (#1052).
 
 ### Storage infrastructure
 
-Video chunks and thumbnails are stored on a USB drive attached to the video server, mounted at `/mnt/usb`. A `hostPath` Kubernetes **PersistentVolume** exposes it to the pods at `/data/videos`. PostgreSQL for video metadata uses a separate local-path PVC. If the converted files are lost, `videos-sync` makes them again from Google Drive.
+Video chunks and thumbnails are stored on a USB drive attached to the video server, mounted at `/mnt/usb`. A `hostPath` Kubernetes **PersistentVolume** exposes it to `videos-sync` at `/data/videos`. If the converted files are lost, `videos-sync` makes them again from Google Drive.
 
-The drive is also shared over NFS, read-only and only with 230 (`scripts/setup-videos-nfs.sh`, #1052). The new `videos-api` on 230 reads the files from there.
+The drive is also shared over NFS, read-only and only with the main server (`scripts/setup-videos-nfs.sh`). `videos-api` reads the files from there. `videos-sync` reaches the `reunion` database through a forwarder on the main server (`scripts/setup-postgres-forwarder.sh`), with a login that can use only the videos table.
 
 ### Sending a video
 
@@ -663,7 +660,7 @@ The drive is also shared over NFS, read-only and only with 230 (`scripts/setup-v
 
 ### Accessing the k3s video cluster
 
-All video workloads run on a k3s cluster on the video server. Access it via SSH:
+The converter runs on a k3s cluster on the video server. Access it via SSH:
 
 ```bash
 ssh <user>@<video-server>
@@ -675,17 +672,18 @@ sudo k3s kubectl get all -A
 sudo k3s kubectl get all -n videos
 
 # Pod logs
-sudo k3s kubectl logs -n videos deployment/videos-api
-sudo k3s kubectl logs -n videos -l app=videos-sync --tail=50
+sudo k3s kubectl logs -n videos job/<job name from the list below> --tail=50
 
 # CronJob / job status
 sudo k3s kubectl get cronjobs -n videos
 sudo k3s kubectl get jobs -n videos --sort-by=.metadata.creationTimestamp | tail -5
+```
 
-# PostgreSQL (video metadata)
-PGPOD=$(sudo k3s kubectl get pod -n videos -l app=videos-postgres -o jsonpath='{.items[0].metadata.name}')
-sudo k3s kubectl exec -n videos $PGPOD -- \
-  psql -U videos -d videos -c "SELECT id, title, family_branch, synced_at FROM reunion_videos ORDER BY synced_at DESC LIMIT 10;"
+The web service and the table are on the main server:
+
+```bash
+kubectl logs -n reunion deployment/videos-api
+kubectl exec -n reunion deploy/reunion-postgres -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, title, family_branch, synced_at FROM reunion_videos ORDER BY synced_at DESC LIMIT 10;"'
 ```
 
 Don't apply manifests by hand. ArgoCD on the main cluster manages `k8s-videos/` (app `videos`, defined in `k8s/argocd-videos-app.yaml`), syncs it from `master`, and reverts manual changes. Change these files through the normal dev → master PR.
@@ -701,16 +699,16 @@ ArgoCD on the main cluster applies these manifests to the k3s video cluster.
 | `k8s-videos/namespace.yaml` | `videos` namespace |
 | `k8s-videos/videos-pv.yaml` | PersistentVolume backed by the USB drive on the video server (`hostPath: /mnt/usb`) |
 | `k8s-videos/videos-pvc.yaml` | PersistentVolumeClaim for video file storage |
-| `k8s-videos/postgres.yaml` | PostgreSQL deployment for video metadata |
-| `k8s-videos/postgres-schema-configmap.yaml` | `reunion_videos` table schema |
-| `k8s-videos/videos-api.yaml` | videos-api Deployment + NodePort Service (30080) |
+| `k8s-videos/postgres.yaml` | The old video database. Unused; removed in step 9 of #1052 |
+| `k8s-videos/postgres-schema-configmap.yaml` | Schema for the old video database. Unused |
+| `k8s-videos/videos-api.yaml` | The old copy of videos-api (NodePort 30080). Unused; removed in step 9 of #1052 |
 | `k8s-videos/videos-sync-cronjob.yaml` | CronJob: Drive scan every 30 min + ffmpeg transcode |
 
 ### Kubernetes manifests — main cluster (k8s/)
 
 | File | Purpose |
 | --- | --- |
-| `k8s/videos-proxy.yaml` | Headless Service + EndpointSlice pointing to the video server, port 30080 |
+| `k8s/videos-proxy.yaml` | Route from `/reunion/api/videos` to `videos-api` |
 | `k8s/videos-upload-sync-cronjob.yaml` | CronJob: every 15 min, Gmail → Google Drive upload |
 
 ### Database table: `reunion_videos`

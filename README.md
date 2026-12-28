@@ -138,7 +138,7 @@ flowchart TB
 
   subgraph host176["🖥️ Video Server"]
     subgraph k3s["☸️ k3s Cluster — Namespace: videos"]
-      vidsync["videos-sync CronJob\nevery 30 min\nDrive → ffmpeg → HLS"]
+      vidsync["videos-sync CronJob\nevery 15 min\nDrive → ffmpeg → HLS"]
       vidpv["PersistentVolume\nhostPath /mnt/usb\n/data/videos"]
     end
 
@@ -622,7 +622,7 @@ The pipeline has three stages:
       ↓
 [Google Drive] — FamilyReunionVideos/<FamilyBranch>/
       ↓
-[videos-sync] (every 30 min, k3s cluster on the video server)
+[videos-sync] (every 15 min, 5 minutes after videos-upload-sync, k3s cluster on the video server)
   — Scans Google Drive for new/changed video files
   — Downloads each new video
   — Runs ffmpeg to split it into 6-second .ts chunks + a playlist.m3u8 index
@@ -654,7 +654,7 @@ The drive is also shared over NFS, read-only and only with the main server (`scr
 2. Set the subject line to the exact family folder name (e.g. `StellaGoodman`, `MalGoodman`)
 3. Attach the video file
 4. Within 15 minutes `videos-upload-sync` copies it to the correct Google Drive subfolder
-5. Within about 30 minutes after that, `videos-sync` transcodes it and it appears on the Videos tab
+5. About 5 minutes later `videos-sync` starts converting it, which takes roughly 10 minutes per minute of video. Then it appears on the Videos tab and the sender gets an email
 
 > Note: Gmail automatically moves large video attachments to your personal Google Drive ("Added to Drive"). The pipeline handles this automatically — it detects the Drive link in the email body and downloads the file from there.
 
@@ -702,7 +702,7 @@ ArgoCD on the main cluster applies these manifests to the k3s video cluster.
 | `k8s-videos/postgres.yaml` | The old video database. Unused; removed in step 9 of #1052 |
 | `k8s-videos/postgres-schema-configmap.yaml` | Schema for the old video database. Unused |
 | `k8s-videos/videos-api.yaml` | The old copy of videos-api (NodePort 30080). Unused; removed in step 9 of #1052 |
-| `k8s-videos/videos-sync-cronjob.yaml` | CronJob: Drive scan every 30 min + ffmpeg transcode |
+| `k8s-videos/videos-sync-cronjob.yaml` | CronJob: Drive scan every 15 min + ffmpeg transcode |
 
 ### Kubernetes manifests — main cluster (k8s/)
 

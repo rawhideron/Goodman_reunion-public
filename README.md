@@ -325,6 +325,7 @@ Manifests live in `k8s/`. **ArgoCD automatically applies all manifests** in this
 | `k8s/videos-api.yaml` | Videos API deployment and service, and the NFS volume with the video files |
 | `k8s/postgres-nodeport.yaml` | Lets the video computer reach the `reunion` database, through the forwarder container that `scripts/setup-postgres-forwarder.sh` runs on 230 |
 | `k8s/postgres-backup-cronjob.yaml` | CronJob: backs up the `reunion` Postgres database |
+| `k8s/backup-check-cronjob.yaml` | CronJob: emails Ron when a backup has had no recent success |
 | `k8s/attendees-sync-cronjob.yaml` | CronJob: syncs attendees data |
 | `k8s/sunday-program-sync-cronjob.yaml` | CronJob: syncs Sunday program |
 | `k8s/saturday-program-sync-cronjob.yaml` | CronJob: syncs Saturday program |

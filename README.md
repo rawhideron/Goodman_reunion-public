@@ -388,7 +388,7 @@ Every reunion-namespace service (`web`, `attendees-api`, `meeting-minutes-api`, 
 
 ### Pipeline stages
 
-PR checks run on Jenkins (see [Jenkins (PR checks)](#jenkins-pr-checks)). The GitHub Actions service workflows run only on push to `master`.
+PR checks run on Jenkins (see [Jenkins (PR checks)](#jenkins-pr-checks)). Jenkins also builds the images on push to `dev`. The GitHub Actions service workflows run only on push to `master`: they retag and deploy the image Jenkins built.
 
 ```mermaid
 flowchart TD
@@ -411,33 +411,40 @@ flowchart TD
 
   masterpr -->|"🧑 human clicks Merge\nin GitHub UI\n⚠️ no required checks on master"| pushmaster["push event on master"]
 
-  subgraph build["GitHub Actions — push-to-master build job"]
+  subgraph devbuild["Jenkins — push to dev\n(services that differ from master)"]
     direction TB
-    ptest["Unit tests"] --> powasp["OWASP Dependency-Check\n(CVSS ≥ 7 skips build)"] --> sonar["SonarQube Scan\n(master only —\nCommunity Edition has\nno PR/branch analysis)"] --> dbuild["docker build"] --> dpush["🐳 docker push\nDocker Hub\ntag: 7-char SHA + latest"] --> tagcommit["CI commits new image tag\nto k8s/*.yaml on master\n[skip ci]"]
+    ptest["Unit tests"] --> paudit["npm audit\n(high/critical skips build)"] --> sonar["SonarQube Scan"] --> dbuild["docker build + push\nIntel and ARM\ntag: dev-(folder hash)"]
   end
 
-  pushmaster --> build
+  subgraph promote["GitHub Actions — push to master"]
+    direction TB
+    mfind["Find the image dev built\n(none? test, scan and build here)"] --> mowasp["OWASP Dependency-Check\n(CVSS ≥ 7 skips deploy)"] --> retag["🐳 retag on Docker Hub, no rebuild\n7-char SHA + latest"] --> tagcommit["CI commits new image tag\nto k8s/*.yaml on master\n[skip ci]"]
+  end
+
+  devbranch --> devbuild
+  pushmaster --> promote
   tagcommit --> argocd["ArgoCD detects k8s/ change\n(~3 min poll)"] --> rollout["Rolling deployment\nin reunion namespace"]
 ```
 
 ### What this answers
 
 **When does the image actually get pushed to Docker Hub?**
-Only in the `docker push` step of the `build-and-deploy` job, which runs on a push to `master` and needs the workflow's test and OWASP jobs to pass first. That happens once: after a human has merged the `dev → master` PR. It never happens during PR review, and never on a push to `dev`.
+On a push to `dev`, by the Jenkins job *Goodman Reunion dev images*, after the tests, `npm audit` and the SonarQube scan pass. The image is tagged `dev-<hash of the service's folder>`, and nothing deploys it. After a human merges the `dev → master` PR, the workflow's `promote` job finds that image by the same folder hash and adds the release tags (7-char SHA and `latest`) without rebuilding. If `dev` has no image for that code (for example, the Jenkins run failed or hasn't finished), the `master` run tests, scans and builds it first. Nothing is pushed during PR review. A manual run of the workflow on `master` always rebuilds.
 
 **What runs before that push, and how hard is the gate?**
 
 | Check | Runs on | Enforcement |
 | --- | --- | --- |
 | Jenkins tests + npm audit diff gate | Every PR into `dev` or `master` | 🔒 **Required** on `dev` — a PR into `dev` can't merge if it fails. **Informational on `master`**, which has no required checks; a human reviews it before clicking Merge (see [CLAUDE.md — Branch strategy and deploy workflow](CLAUDE.md#branch-strategy-and-deploy-workflow)). |
-| Unit tests (GitHub Actions) | The `master` push, after merge | Gates the build: if they fail, no image is built or deployed. |
-| OWASP Dependency-Check | The `master` push, after merge | Fails at CVSS ≥ 7; the build and deploy are skipped and the old image keeps running. Fix with `npm audit fix` or a Dependabot bump on `dev`. |
-| SonarQube Scan | The `master` push, after merge (runs before `docker build`) | In 12 of the 13 workflows, a failed scan step (e.g. SonarQube unreachable) stops the build and deploy; `web.yml` sets `continue-on-error: true`, so it deploys anyway. No workflow waits on the quality-gate result, so a failing quality gate doesn't block. It can't run on PRs: this repo runs SonarQube **Community Edition**, which has no PR/branch analysis. |
+| Unit tests | The `dev` push (Jenkins); on `master` only when `dev` has no image | Gates the build: if they fail, no image is built or deployed. |
+| `npm audit` | The `dev` push (Jenkins) | Any high/critical advisory stops that service's image from being built. |
+| OWASP Dependency-Check | The `master` push, after merge | Fails at CVSS ≥ 7; the deploy is skipped and the old image keeps running. Fix with `npm audit fix` or a Dependabot bump on `dev`. |
+| SonarQube Scan | The `dev` push (Jenkins), before `docker build`; on `master` only when `dev` has no image | For 12 of the 13 services, a failed scan step (e.g. SonarQube unreachable) stops the build and deploy; `web` goes ahead anyway. No workflow waits on the quality-gate result, so a failing quality gate doesn't block. It can't run on PRs: this repo runs SonarQube **Community Edition**, which has no PR/branch analysis. |
 
-So: the Jenkins check is the only result visible on the PR before you merge, and it only blocks merges into `dev`. OWASP findings surface after the merge to `master`, as a skipped deploy. SonarQube findings surface only in the SonarQube dashboard; only a failed scan step skips a deploy (and not for `web`).
+So: the Jenkins check is the only result visible on the PR before you merge, and it only blocks merges into `dev`. `npm audit` findings surface after the merge to `dev`, as a failed Jenkins run there. OWASP findings surface after the merge to `master`, as a skipped deploy. SonarQube findings surface only in the SonarQube dashboard; only a failed scan step skips a deploy (and not for `web`).
 
 **Can `dev` run a live test/staging app before pushing to master?**
-Not currently. `dev` only gets PR checks — there's no Kubernetes deployment tracking `dev`. ArgoCD's `reunion` Application watches `k8s/` on `master` only, so nothing gets deployed anywhere until that PR merges. Standing up a real staging environment (e.g. a second ArgoCD Application watching a `dev`-tracking overlay, deployed into its own namespace) would be new infrastructure.
+Not currently. `dev` gets PR checks and image builds, but there's no Kubernetes deployment tracking `dev`. ArgoCD's `reunion` Application watches `k8s/` on `master` only, so nothing gets deployed anywhere until that PR merges. Standing up a real staging environment (e.g. a second ArgoCD Application watching a `dev`-tracking overlay, deployed into its own namespace) would be new infrastructure.
 
 **Are unit tests run on the feature branch or on `dev`?**
 At each PR boundary, on Jenkins — when a feature/fix branch opens a PR into `dev`, and again when `dev` opens its PR into `master`. They don't run on a bare push to `dev`. GitHub Actions runs them once more on the `master` push before building.

@@ -458,7 +458,7 @@ Since 2026-10-04 (issue #660, cutover in #669), Jenkins is the primary CI for pu
 - It reports `continuous-integration/jenkins/pr-merge` through the GitHub App `goodman-reunion-jenkins`. That is the only required check on `dev`. `master` has no required checks, so on PRs into `master` the result is informational: check it before merging.
 - The 13 service workflows no longer run on PRs. GitHub Actions still runs the push-to-`master` build and deploy described above.
 
-The Jenkins deploy pipeline (`jenkins/Jenkinsfile`, job `goodman-reunion-ci`) exists but is manual-only and not used yet. See [jenkins/README.md](jenkins/README.md) for the architecture, setup, and remaining deploy-cutover work.
+The Jenkins deploy pipeline (`jenkins/Jenkinsfile`) exists but no job runs it. See [jenkins/README.md](jenkins/README.md) for the architecture, setup, and remaining deploy-cutover work.
 
 ## Pictures Tab
 
